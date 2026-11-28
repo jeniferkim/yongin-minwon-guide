@@ -1,0 +1,7 @@
+duckdb
+pandas
+pyarrow
+scikit-learn
+matplotlib
+jupyter
+# 4일차 MLP를 할 때만 설치: torch
