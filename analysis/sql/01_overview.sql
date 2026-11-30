@@ -34,7 +34,7 @@ SELECT service_name, category, result, COUNT(*) AS n,
        MIN(processed_date - received_date) AS min_gap,
        MAX(processed_date - received_date) AS max_gap
 FROM minwon
-WHERE processed_date < received_date
+WHERE processed_date < received_date -- 처리일자 < 접수일자
 GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 15;
 
 -- 이상치 2: 처리예정일자가 접수일자와 같은 날인 비율 (즉시 처리 민원이 많은가?)
