@@ -63,6 +63,9 @@ def load_holidays() -> np.ndarray:
     if "전체기관명" in hol.columns:
         print("  기관명 상위 값 (용인시에 맞는 범위인지 확인):")
         print(hol["전체기관명"].value_counts().head(5).to_string())
+        # 다른 지자체(예: 광주광역시)의 자체 휴무일은 용인시에 해당하지 않으므로 '공통'만 쓴다
+        hol = hol[hol["전체기관명"].astype("string").str.strip() == "공통"]
+        print(f"  → '공통' 휴일 {len(hol)}건만 사용")
     dates = to_date(hol["공휴일일자"]).dropna().drop_duplicates().sort_values()
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"holiday": dates}).to_parquet(OUT / "holidays.parquet", index=False)
