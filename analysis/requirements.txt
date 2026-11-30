@@ -1,3 +1,5 @@
+# 이 프로젝트를 돌리려면 이 파이썬 패키지들이 필요하다
+
 duckdb
 pandas
 pyarrow
