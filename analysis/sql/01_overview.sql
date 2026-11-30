@@ -28,3 +28,21 @@ SELECT result,   COUNT(*) AS n FROM minwon GROUP BY 1 ORDER BY n DESC;
 -- 월별 접수 건수 (시간 순서로 학습/평가를 나눌 때 참고)
 SELECT date_trunc('month', received_date) AS month, COUNT(*) AS n
 FROM minwon GROUP BY 1 ORDER BY 1;
+
+-- 이상치 1: 처리일자가 접수일자보다 빠른 건은 어떤 민원인가?
+SELECT service_name, category, result, COUNT(*) AS n,
+       MIN(processed_date - received_date) AS min_gap,
+       MAX(processed_date - received_date) AS max_gap
+FROM minwon
+WHERE processed_date < received_date
+GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 15;
+
+-- 이상치 2: 처리예정일자가 접수일자와 같은 날인 비율 (즉시 처리 민원이 많은가?)
+SELECT
+    ROUND(100.0 * COUNT(*) FILTER (WHERE due_date = received_date) / COUNT(*), 1) AS pct_due_same_day,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE processed_date = received_date) / COUNT(*), 1) AS pct_processed_same_day
+FROM minwon;
+
+-- 허용 근무일(bd_allowed) 분포: 처리 기한이 몇 근무일로 잡혀 있나
+SELECT bd_allowed, COUNT(*) AS n
+FROM minwon GROUP BY 1 ORDER BY n DESC LIMIT 15;
