@@ -52,3 +52,4 @@ duckdb -c ".read analysis/sql/01_overview.sql"
 - [일정 계획](docs/PLAN.md)
 - [결정 기록](docs/DECISIONS.md): 관찰 → 해석 → 판단 → 설계 → 검증
 - [매일 한 줄](docs/DAILY_LOG.md)
+- [배운 것](docs/LEARNING.md)
