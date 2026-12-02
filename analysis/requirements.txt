@@ -6,4 +6,5 @@ pyarrow
 scikit-learn
 matplotlib
 jupyter
+psycopg[binary]
 # 4일차 MLP를 할 때만 설치: torch
