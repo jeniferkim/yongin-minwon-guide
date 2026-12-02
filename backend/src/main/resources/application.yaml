@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: minwon
+  config:
+    import: optional:file:../.env[.properties]   # 저장소 루트의 .env를 읽어 온다. 스프링은 .env를 저절로 읽지 않음
+  datasource:
+    url: jdbc:postgresql://localhost:5433/yongin
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
