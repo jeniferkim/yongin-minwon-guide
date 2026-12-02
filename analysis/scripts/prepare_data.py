@@ -55,18 +55,13 @@ def to_date(s: pd.Series) -> pd.Series:
 
 
 def load_holidays() -> np.ndarray:
-    path = RAW / "holidays.csv"
+    path = RAW / "holidays_api.csv"
     if not path.exists():
-        print("! holidays.csv 없음 → 주말만 빼고 근무일을 계산합니다.")
+        print("! holidays_api.csv 없음 → fetch_holidays.py를 먼저 실행하세요. 지금은 주말만 빼고 계산합니다.")
         return np.array([], dtype="datetime64[D]")
-    hol = read_csv(path)
-    if "전체기관명" in hol.columns:
-        print("  기관명 상위 값 (용인시에 맞는 범위인지 확인):")
-        print(hol["전체기관명"].value_counts().head(5).to_string())
-        # 다른 지자체(예: 광주광역시)의 자체 휴무일은 용인시에 해당하지 않으므로 '공통'만 쓴다
-        hol = hol[hol["전체기관명"].astype("string").str.strip() == "공통"]
-        print(f"  → '공통' 휴일 {len(hol)}건만 사용")
-    dates = to_date(hol["공휴일일자"]).dropna().drop_duplicates().sort_values()
+    hol = pd.read_csv(path, dtype=str)
+    dates = to_date(hol["holiday"]).dropna().drop_duplicates().sort_values()
+    print(f"  공휴일 {len(dates)}건 ({dates.min().date()} ~ {dates.max().date()})")
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"holiday": dates}).to_parquet(OUT / "holidays.parquet", index=False)
     return dates.values.astype("datetime64[D]")
