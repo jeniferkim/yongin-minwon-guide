@@ -1,4 +1,4 @@
-"""용인시 새올민원 CSV와 민원처리예외일 CSV를 정리해 data/processed/ 에 parquet로 저장한다.
+"""용인시 새올민원 CSV와 공휴일(특일 정보 API로 받은 holidays_api.csv)을 정리해 data/processed/ 에 parquet로 저장한다.
 
 실행:
     python analysis/scripts/prepare_data.py
@@ -6,7 +6,7 @@
 하는 일
 1. 인코딩 확인(UTF-8 / CP949)과 열 이름 영문화
 2. 날짜 변환 (형식이 섞여 있어도 처리, 실패한 값은 개수를 출력)
-3. 근무일 계산: 토·일 + 민원처리예외일(공휴일) 제외
+3. 근무일 계산: 토·일 + 공휴일(대체공휴일 포함) 제외
 4. 라벨: on_time / late / unobservable
 
 1일차 첫 확인: 아래 COLUMNS의 한글 열 이름이 실제 파일과 같은지 본다.

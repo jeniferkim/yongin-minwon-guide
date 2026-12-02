@@ -12,7 +12,9 @@
 | 데이터 | 출처 | 항목 |
 |---|---|---|
 | 경기도 용인시_새올민원 처리 현황 | [공공데이터포털 15133507](https://www.data.go.kr/data/15133507/fileData.do) · 연간 갱신 · 이용허락 제한 없음 | 접수일자, 민원사무명, 민원구분, 처리결과, 처리일자, 처리예정일자, 처리부서, 데이터기준일자 |
-| 국민권익위원회_국민신문고 민원처리예외일 정보 | [공공데이터포털 15152329](https://www.data.go.kr/data/15152329/fileData.do) · 연간 갱신 | 기관코드, 전체기관명, 공휴일일자, 공휴일명, 등록일시 (토요일은 들어 있지 않으므로 따로 제외) |
+| 한국천문연구원_특일 정보 (공휴일 API) | [공공데이터포털 15012690](https://www.data.go.kr/data/15012690/openapi.do) · 인증키 필요 | 날짜, 공휴일명, 공휴일 여부 (2025~2027년, 대체공휴일 포함) |
+
+- 처음에는 국민권익위원회 민원처리예외일 파일을 썼지만, 2024년만 들어 있어 5일차에 특일 정보 API로 바꿨다. ([결정 기록](docs/DECISIONS.md) 12/3)
 
 - "새올"은 지자체가 실제로 쓰는 행정 업무 시스템이다. 즉 **업무 시스템에서 나온 처리 기록**을 다룬다.
 
@@ -27,26 +29,35 @@
 | 기한 내 처리 | `처리일자 <= 처리예정일자` |
 | 기한 초과 | 처리일자가 처리예정일자보다 늦음, 또는 처리일자 없이 데이터기준일자가 처리예정일자를 지남 |
 | 관찰 불가 | 처리일자가 없고 처리예정일자가 데이터기준일자 이후 → 학습·평가에서 제외 |
-| 근무일 | 토요일·일요일과 민원처리예외일(공휴일)을 뺀 날 |
+| 근무일 | 토요일·일요일과 공휴일(대체공휴일 포함)을 뺀 날 |
 | 접수 시점 정보 | 민원사무명, 민원구분, 처리부서, 접수 요일·월, 처리예정일까지의 근무일 수 등 **접수 순간에 이미 알 수 있는 값만** 사용 |
 
 ## 구조
 ```
-analysis/   데이터 정리 스크립트, SQL, 노트북 (Python · DuckDB)
+analysis/   데이터 정리·적재 스크립트, SQL, 노트북 (Python · DuckDB)
 data/       원본·가공 데이터 (git에 올리지 않음)
-backend/    Spring Boot + PostgreSQL (5일차에 생성)
+db/         PostgreSQL 테이블 정의 (schema.sql)
+backend/    Spring Boot API
 frontend/   React (8일차에 생성)
 docs/       계획, 결정 기록, 매일 한 줄 기록
 ```
 
 ## 시작하기
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+# 0. .env.example 을 .env 로 복사하고 DB 비밀번호와 공휴일 API 인증키를 채운다
 pip install -r analysis/requirements.txt
-# data/README.md 대로 CSV 두 개를 data/raw/ 에 넣은 뒤
+
+# 1. 분석 데이터 만들기 (data/README.md 대로 민원 CSV를 data/raw/ 에 넣은 뒤)
+python analysis/scripts/fetch_holidays.py
 python analysis/scripts/prepare_data.py
-duckdb -c ".read analysis/sql/01_overview.sql"
+python analysis/scripts/run_sql.py analysis/sql/01_overview.sql
+
+# 2. DB 띄우고 테이블 만들고 넣기
+docker compose up -d
+docker exec -i yongin-db psql -U yongin -d yongin < db/schema.sql
+python analysis/scripts/load_db.py
 ```
+백엔드 실행은 [backend/README.md](backend/README.md)를 본다.
 
 ## 기록
 - [일정 계획](docs/PLAN.md)
