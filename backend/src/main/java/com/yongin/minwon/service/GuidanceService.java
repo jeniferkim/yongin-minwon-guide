@@ -28,8 +28,8 @@ public class GuidanceService {
         this.calculator = calculator;
     }
 
-    // 코드에 해당하는 안내를 만든다. 없으면 빈 Optional
-    public Optional<GuidanceResponse> find(String code, LocalDate today) {
+    // 코드에 해당하는 안내를 만든다. receivedDate(접수일)부터 근무일을 센다. 없으면 빈 Optional
+    public Optional<GuidanceResponse> find(String code, LocalDate receivedDate) {
         Optional<ServiceGuide> guide = guideRepository.findByCode(code);
         if (guide.isEmpty()) {
             return Optional.empty();
@@ -41,12 +41,13 @@ public class GuidanceService {
             return Optional.empty();
         }
 
-        return Optional.of(toResponse(guide.get(), stats.get(), today));
+        return Optional.of(toResponse(guide.get(), stats.get(), receivedDate));
     }
 
-    private GuidanceResponse toResponse(ServiceGuide guide, ServiceStats stats, LocalDate today) {
+    private GuidanceResponse toResponse(ServiceGuide guide, ServiceStats stats, LocalDate receivedDate) {
         // 범위를 넓게 잡는다: 빠른 쪽은 내림, 늦은 쪽은 올림
         int minDays = stats.getBdP25().setScale(0, RoundingMode.FLOOR).intValue();
+        int medianDays = stats.getBdMedian().setScale(0, RoundingMode.CEILING).intValue();   // 추가
         int maxDays = stats.getBdP75().setScale(0, RoundingMode.CEILING).intValue();
 
         return new GuidanceResponse(
@@ -55,8 +56,10 @@ public class GuidanceService {
                 minDays,
                 maxDays,
                 stats.getBdMedian(),
-                calculator.addBusinessDays(today, minDays),
-                calculator.addBusinessDays(today, maxDays),
+                receivedDate,                                         // 추가
+                calculator.addBusinessDays(receivedDate, minDays),
+                calculator.addBusinessDays(receivedDate, medianDays), // 추가
+                calculator.addBusinessDays(receivedDate, maxDays),
                 stats.getNSamples(),
                 stats.getOnTimeRate(),
                 stats.getRecentSlower(),

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -26,10 +27,13 @@ public class GuidanceController {
         this.guidanceService = guidanceService;
     }
 
-    // GET /api/guidance?service=basic-living
+    // GET /api/guidance?service=basic-living&receivedDate=2026-11-02
     @GetMapping("/guidance")
-    public ResponseEntity<?> guidance(@RequestParam String service) { // 응답 내용과 상태 코드를 함께 정할 수 있는 상자
-        Optional<GuidanceResponse> result = guidanceService.find(service, LocalDate.now(SEOUL));
+    public ResponseEntity<?> guidance(@RequestParam String service,
+                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate receivedDate) { // 응답 내용과 상태 코드를 함께 정할 수 있는 상자
+        // 접수일을 안 보내면 오늘 신청한다고 보고 계산한다
+        LocalDate baseDate = (receivedDate != null) ? receivedDate : LocalDate.now(SEOUL);
+        Optional<GuidanceResponse> result = guidanceService.find(service, baseDate);
 
         if (result.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

@@ -14,6 +14,7 @@ import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -33,7 +34,9 @@ class GuidanceControllerTest {
         GuidanceResponse response = new GuidanceResponse(
                 "basic-living", "기초생활보장 신청",
                 27, 53, new BigDecimal("41.0"),
-                LocalDate.of(2027, 1, 13), LocalDate.of(2027, 2, 22),
+                LocalDate.of(2026, 12, 3),                                   // receivedDate
+                LocalDate.of(2027, 1, 13), LocalDate.of(2027, 1, 27),        // expectedFrom, expectedMedian
+                LocalDate.of(2027, 2, 22),                                   // expectedTo
                 1142, new BigDecimal("100.0"), false, LocalDate.of(2026, 8, 20),
                 30, "접수 → 처리", "행정복지센터");
         when(guidanceService.find(eq("basic-living"), any())).thenReturn(Optional.of(response));
@@ -42,7 +45,8 @@ class GuidanceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("basic-living"))
                 .andExpect(jsonPath("$.typicalMinDays").value(27))
-                .andExpect(jsonPath("$.expectedFrom").value("2027-01-13"));
+                .andExpect(jsonPath("$.expectedFrom").value("2027-01-13"))
+                .andExpect(jsonPath("$.expectedMedian").value("2027-01-27"));
     }
 
     @Test
@@ -57,6 +61,25 @@ class GuidanceControllerTest {
     @Test
     void service_파라미터가_없으면_400() throws Exception {
         mockMvc.perform(get("/api/guidance"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 접수일을_보내면_그_날짜로_계산한다() throws Exception {
+        mockMvc.perform(get("/api/guidance")
+                        .param("service", "basic-living")
+                        .param("receivedDate", "2026-11-02"))
+                .andExpect(status().isNotFound());   // 가짜 Service가 빈 값을 돌려주므로 404
+
+        // Controller가 Service에 접수일을 그대로 넘겼는지 확인
+        verify(guidanceService).find("basic-living", LocalDate.of(2026, 11, 2));
+    }
+
+    @Test
+    void 접수일_형식이_틀리면_400() throws Exception {
+        mockMvc.perform(get("/api/guidance")
+                        .param("service", "basic-living")
+                        .param("receivedDate", "2026/11/02"))
                 .andExpect(status().isBadRequest());
     }
 }

@@ -13,9 +13,11 @@ public record GuidanceResponse(
         int typicalMaxDays,      // p75 올림
         BigDecimal medianDays,
 
-        // 오늘 신청하면 보통 끝나는 날짜
-        LocalDate expectedFrom,
-        LocalDate expectedTo,
+        // 접수일(기준일)과 보통 끝나는 날짜
+        LocalDate receivedDate,      // 계산 기준으로 쓴 접수일
+        LocalDate expectedFrom,      // p25
+        LocalDate expectedMedian,    // 중앙값 (새로 추가)
+        LocalDate expectedTo,        // p75
 
         // 믿을 만한지 판단할 재료
         int sampleSize,
