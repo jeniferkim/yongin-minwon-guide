@@ -34,5 +34,6 @@ create table service_guide(
     display_name text not null,   
     process_steps text not null,
     legal_days integer not null,
-    contact text not null
+    contact text not null,
+    code text not null unique -- 주소에 쓰는 바뀌지 않는 코드 (basic-living 등)
 );
