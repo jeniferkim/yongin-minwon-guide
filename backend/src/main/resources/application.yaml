@@ -2,8 +2,15 @@ spring:
   application:
     name: minwon
   config:
-    import: optional:file:../.env[.properties]   # 저장소 루트의 .env를 읽어 온다. 스프링은 .env를 저절로 읽지 않음
+    import:
+      - optional:file:.env[.properties]      # 저장소 루트에서 실행할 때
+      - optional:file:../.env[.properties]   # backend 폴더에서 실행할 때
+      # 저장소 루트의 .env를 읽어 온다. 스프링은 .env를 저절로 읽지 않음
   datasource:
     url: jdbc:postgresql://localhost:5433/yongin
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
