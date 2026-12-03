@@ -156,3 +156,56 @@
 - 월을 입력으로 넣는 건 **반복되는 계절 패턴**("매년 3월은 느리다")을 배우려는 것이다.
 - 3일차에 본 건 **추세**("시간이 갈수록 점점 느려진다")라서 월 입력으로는 잡히지 않는다.
 - 데이터가 1년치라 같은 달이 한 번씩뿐이고, 학습(9~2월)과 평가(3~4월)의 월이 겹치지 않아 모델이 평가 기간의 월을 본 적이 없다.
+
+## 12/3 (5일차)
+
+### 비우고 다시 채우기 (`db/aggregate.sql`, `db/guide.sql`)
+- `truncate`로 테이블을 비운 뒤 `insert into`로 처음부터 다시 넣는다.
+- 이렇게 하면 몇 번을 실행해도 결과가 같다. 이 성질을 **멱등성**이라고 한다(같은 작업을 여러 번 해도 결과가 같음).
+- 비우지 않고 넣기만 하면: 다시 실행할 때 primary key가 겹쳐 오류가 나고, 1년 뒤 갱신할 때 사라진 민원의 옛 숫자가 조용히 남는다.
+- 원본에서 다시 만들 수 있는 테이블에만 쓴다. 시민이 남긴 기록처럼 다시 만들 수 없는 테이블을 비우면 그대로 사라진다.
+
+### 공휴일 데이터가 DB까지 가는 길
+```
+공휴일 API ──fetch_holidays.py──▶ data/raw/holidays_api.csv        인터넷 → 파일
+          ──prepare_data.py───▶ data/processed/holidays.parquet  날짜 형식 정리
+          ──load_db.py────────▶ DB holidays 테이블                파일 → DB
+```
+- API에서 받은 결과를 **파일로 한 번 저장해 두면**, 분석을 다시 돌릴 때마다 API를 부르지 않아도 되고 인증키 없이도 같은 결과를 재현할 수 있다.
+
+### DuckDB와 PostgreSQL의 함수 이름 차이
+| 구하는 것 | DuckDB | PostgreSQL |
+|---|---|---|
+| 중앙값 | `median(bd_to_process)` | `percentile_cont(0.5) within group (order by bd_to_process)` |
+| 25% 지점 | `quantile_cont(bd_to_process, 0.25)` | `percentile_cont(0.25) within group (order by bd_to_process)` |
+- 같은 SQL이라도 DB마다 함수 이름이 다르다. 오류가 나면 "이 DB에 있는 함수인가"부터 확인한다.
+
+### 25% · 50% · 75% 지점
+- 소요 근무일을 **짧은 순서로 줄 세웠을 때** 그 위치에 있는 값이다.
+- 예: 기초생활보장 1,142건을 줄 세우면
+  - 25% 위치 = 27근무일 (`bd_p25`) → 4건 중 1건은 27근무일 안에 끝났다.
+  - 50% 위치 = 41근무일 (중앙값)
+  - 75% 위치 = 53근무일 (`bd_p75`) → 4건 중 3건은 53근무일 안에 끝났다.
+- 25%와 75% 지점 사이에 **가운데 절반의 민원**이 들어 있다. 그래서 "보통 27~53근무일 걸려요"라고 안내할 수 있다.
+
+### Spring API: 요청 하나가 지나가는 길
+```
+브라우저: GET /api/guidance?service=basic-living
+  → Controller   요청을 받고 응답을 돌려준다 (주소, 파라미터, 404 처리)
+  → Service      실제 계산 (통계 + 안내 문구 합치기, 오늘 + N근무일 계산)
+  → Repository   DB에서 읽기 (SQL을 직접 쓰지 않아도 JPA가 만들어 준다)
+  → Entity       DB 테이블 한 줄을 자바 객체로 옮긴 것
+```
+- 역할을 나누는 이유: 고칠 곳을 분명하게 하기 위해서다. 응답 모양이 바뀌면 Controller만, 계산 규칙이 바뀌면 Service만 고친다.
+
+### Entity 만들기
+- **ServiceStats**: primary key가 열 두 개(`service_name`, `department`)인 경우. 이런 키를 **복합 키**라고 하고, 키만 담는 클래스(`ServiceStatsId`)를 따로 하나 만들어 `@IdClass`로 연결한다.
+- **Holiday**: 열이 하나뿐인 테이블. 날짜 자체가 primary key다.
+- **Repository는 인터페이스로 만든다. 왜?**
+  - 우리는 "어떤 조회가 필요한지"만 적고, 실제로 동작하는 코드(구현)는 Spring Data JPA가 앱이 켜질 때 대신 만들어 넣는다.
+  - `JpaRepository<ServiceStats, ServiceStatsId>`를 상속하면 `findAll`, `findById` 같은 기본 조회가 생기고, `findByServiceNameAndDepartment`처럼 **메서드 이름만 규칙대로 지으면** `where service_name = ? and department = ?` SQL을 만들어 준다.
+  - 그래서 구현할 내용이 없는 인터페이스로 충분하다. 클래스로 만들면 SQL과 결과를 옮겨 담는 코드를 직접 써야 한다.
+
+### 응답 모양: `GuidanceResponse` (record)
+- `record`: 값을 담기만 하는 클래스를 짧게 쓰는 방법. 생성자와 getter를 자바가 자동으로 만들어 준다.
+- Entity와 달리 DB와 상관없이 **응답으로 내보낼 모양만** 정한다. 두 테이블의 값과 서버에서 계산한 날짜를 하나로 합쳐 내보낼 수 있고, 테이블이 바뀌어도 응답 모양은 유지할 수 있다.

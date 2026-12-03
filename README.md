@@ -38,7 +38,7 @@ analysis/   데이터 정리·적재 스크립트, SQL, 노트북 (Python · Duc
 data/       원본·가공 데이터 (git에 올리지 않음)
 db/         PostgreSQL 테이블 정의 (schema.sql)
 backend/    Spring Boot API
-frontend/   React (8일차에 생성)
+frontend/   React 화면 (Vite · TypeScript)
 docs/       계획, 결정 기록, 매일 한 줄 기록
 ```
 
@@ -57,7 +57,21 @@ docker compose up -d
 docker exec -i yongin-db psql -U yongin -d yongin < db/schema.sql
 python analysis/scripts/load_db.py
 ```
-백엔드 실행은 [backend/README.md](backend/README.md)를 본다.
+```bash
+# 3. 백엔드 켜기: IntelliJ에서 backend/ 를 열고 MinwonApplication 실행 (http://localhost:8080)
+
+# 4. 화면 켜기
+cd frontend
+nvm use && npm install
+npm run dev    # http://localhost:5173
+```
+자세한 내용은 [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md)를 본다.
+
+## 화면
+민원사무와 접수일을 고르면, 비슷한 민원이 실제로 걸린 기간으로 "보통 언제쯤 끝나는지"를 날짜로 보여 준다.
+- 신청 전이면 접수일을 오늘로 두고, 이미 접수했으면 접수일을 바꾼다. 이미 접수한 경우에는 지금 보통 기간 안인지, 늦어지고 있는지도 보여 준다.
+- 처리 날짜를 약속하지 않는다. 4건 중 1건은 안내한 날짜보다 늦게 끝났다는 것도 함께 알린다.
+- 화면에서 무엇을 보여 주고 무엇을 뺐는지는 [결정 기록](docs/DECISIONS.md) 5일차(3)에 있다.
 
 ## 기록
 - [일정 계획](docs/PLAN.md)
