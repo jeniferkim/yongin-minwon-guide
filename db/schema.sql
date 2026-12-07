@@ -25,6 +25,10 @@ create table service_stats (
     on_time_rate numeric(5, 1) not null,
     recent_slower boolean not null,
     as_of_date date not null,
+    -- 처리 기간이 연장된 건만 따로 (연장 = 처리예정일까지 근무일 수 > 법정 처리기간 - 1)
+    bd_median_extended numeric(5, 1) not null,
+    bd_p75_extended numeric(5, 1) not null,
+    extended_rate numeric(5, 1) not null,   -- 연장된 건의 비율 (%)
     primary key (service_name, department)
 );
 

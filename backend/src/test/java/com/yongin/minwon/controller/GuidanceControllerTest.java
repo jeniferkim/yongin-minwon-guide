@@ -37,6 +37,9 @@ class GuidanceControllerTest {
                 LocalDate.of(2026, 12, 3),                                   // receivedDate
                 LocalDate.of(2027, 1, 13), LocalDate.of(2027, 1, 27),        // expectedFrom, expectedMedian
                 LocalDate.of(2027, 2, 22),                                   // expectedTo
+                LocalDate.of(2027, 1, 15),                                   // legalDue
+                LocalDate.of(2027, 2, 17), LocalDate.of(2027, 2, 25),        // expectedExtendedMedian, expectedExtendedTo
+                new BigDecimal("71.8"),                                      // extendedRate
                 1142, new BigDecimal("100.0"), false, LocalDate.of(2026, 8, 20),
                 30, "접수 → 처리", "행정복지센터");
         when(guidanceService.find(eq("basic-living"), any())).thenReturn(Optional.of(response));
@@ -46,7 +49,9 @@ class GuidanceControllerTest {
                 .andExpect(jsonPath("$.code").value("basic-living"))
                 .andExpect(jsonPath("$.typicalMinDays").value(27))
                 .andExpect(jsonPath("$.expectedFrom").value("2027-01-13"))
-                .andExpect(jsonPath("$.expectedMedian").value("2027-01-27"));
+                .andExpect(jsonPath("$.expectedMedian").value("2027-01-27"))
+                .andExpect(jsonPath("$.legalDue").value("2027-01-15"))
+                .andExpect(jsonPath("$.extendedRate").value(71.8));
     }
 
     @Test

@@ -9,6 +9,10 @@ export type GuidanceResponse = {
   expectedFrom: string
   expectedMedian: string
   expectedTo: string
+  legalDue: string // 법정 처리기간이 끝나는 날. 연장되지 않은 건은 모두 이 안에 끝났다
+  expectedExtendedMedian: string // 처리 기간이 연장된 건의 중앙값
+  expectedExtendedTo: string // 처리 기간이 연장된 건의 75% 지점
+  extendedRate: number // 연장된 건의 비율 (%)
   sampleSize: number
   onTimeRate: number // 화면에는 보여 주지 않음 (5일차 판단: 연장된 기한 기준이라 오해를 줄 수 있음)
   recentSlower: boolean
@@ -17,6 +21,9 @@ export type GuidanceResponse = {
   processSteps: string
   contact: string
 }
+
+// 신청 전 / 이미 신청함
+export type Mode = 'before' | 'after'
 
 // API를 부른 결과는 셋 중 하나
 export type GuidanceResult =

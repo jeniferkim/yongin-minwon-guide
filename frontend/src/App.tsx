@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { fetchGuidance } from './api/guidance'
-import GuidanceCard from './components/GuidanceCard'
-import type { GuidanceResult } from './types/guidance'
+import AfterApplyCard from './components/AfterApplyCard'
+import BeforeApplyCard from './components/BeforeApplyCard'
+import { SERVICE_CONTENT } from './content/services'
+import type { GuidanceResult, Mode } from './types/guidance'
 import { todayIso } from './utils/date'
 import './App.css'
 
@@ -13,14 +15,18 @@ const SERVICES = [
 
 export default function App() {
   const [service, setService] = useState(SERVICES[0].code)
+  const [mode, setMode] = useState<Mode>('before')
   const [receivedDate, setReceivedDate] = useState(todayIso())
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<GuidanceResult | null>(null)
+  const [shownMode, setShownMode] = useState<Mode>('before') // 결과를 불러올 때의 상황 (라디오만 바꿔도 카드가 바뀌지 않게)
 
   // 폼 제출과 "다시 시도" 버튼이 같이 쓴다
   async function load() {
     setLoading(true)
-    setResult(await fetchGuidance(service, receivedDate))
+    // 신청 전이면 오늘 신청한다고 보고 계산한다
+    setResult(await fetchGuidance(service, mode === 'before' ? todayIso() : receivedDate))
+    setShownMode(mode)
     setLoading(false)
   }
 
@@ -45,16 +51,29 @@ export default function App() {
             ))}
           </select>
         </label>
-        <label>
-          접수일
-          <input
-            type="date"
-            value={receivedDate}
-            onChange={(e) => setReceivedDate(e.target.value)}
-            required
-          />
-          <span className="hint">아직 신청 전이면 오늘 날짜 그대로 두세요</span>
-        </label>
+        <fieldset className="mode">
+          <legend>지금 상황</legend>
+          <label className="mode-option">
+            <input type="radio" name="mode" checked={mode === 'before'} onChange={() => setMode('before')} />
+            아직 신청 전이에요
+          </label>
+          <label className="mode-option">
+            <input type="radio" name="mode" checked={mode === 'after'} onChange={() => setMode('after')} />
+            이미 신청했어요
+          </label>
+        </fieldset>
+        {mode === 'after' && (
+          <label>
+            접수일
+            <input
+              type="date"
+              value={receivedDate}
+              max={todayIso()}
+              onChange={(e) => setReceivedDate(e.target.value)}
+              required
+            />
+          </label>
+        )}
         <button type="submit" disabled={loading}>
           {loading ? '불러오는 중…' : '확인하기'}
         </button>
@@ -67,7 +86,12 @@ export default function App() {
         </a>
       </p>
 
-      {result?.kind === 'ok' && <GuidanceCard data={result.data} today={todayIso()} />}
+      {result?.kind === 'ok' &&
+        (shownMode === 'before' ? (
+          <BeforeApplyCard data={result.data} content={SERVICE_CONTENT[result.data.code]} />
+        ) : (
+          <AfterApplyCard data={result.data} content={SERVICE_CONTENT[result.data.code]} today={todayIso()} />
+        ))}
 
       {result?.kind === 'notFound' && (
         <section className="card">

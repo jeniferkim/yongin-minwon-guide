@@ -23,6 +23,9 @@ public class ServiceStats {
     private BigDecimal onTimeRate;
     private Boolean recentSlower;
     private LocalDate asOfDate;
+    private BigDecimal bdMedianExtended;   // 처리 기간이 연장된 건만
+    private BigDecimal bdP75Extended;
+    private BigDecimal extendedRate;       // 연장된 건의 비율 (%)
 
     protected ServiceStats() {}
 
@@ -35,4 +38,7 @@ public class ServiceStats {
     public BigDecimal getOnTimeRate() { return onTimeRate; }
     public Boolean getRecentSlower() { return recentSlower; }
     public LocalDate getAsOfDate() { return asOfDate; }
+    public BigDecimal getBdMedianExtended() { return bdMedianExtended; }
+    public BigDecimal getBdP75Extended() { return bdP75Extended; }
+    public BigDecimal getExtendedRate() { return extendedRate; }
 }

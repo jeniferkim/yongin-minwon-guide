@@ -49,6 +49,10 @@ public class GuidanceService {
         int minDays = stats.getBdP25().setScale(0, RoundingMode.FLOOR).intValue();
         int medianDays = stats.getBdMedian().setScale(0, RoundingMode.CEILING).intValue();   // 추가
         int maxDays = stats.getBdP75().setScale(0, RoundingMode.CEILING).intValue();
+        int extendedMedianDays = stats.getBdMedianExtended().setScale(0, RoundingMode.CEILING).intValue();
+        int extendedMaxDays = stats.getBdP75Extended().setScale(0, RoundingMode.CEILING).intValue();
+        // 법정 처리기간은 접수일을 포함해 센다 (30일 → 접수 다음 날부터 29근무일)
+        int legalBusinessDays = guide.getLegalDays() - 1;
 
         return new GuidanceResponse(
                 guide.getCode(),
@@ -60,6 +64,10 @@ public class GuidanceService {
                 calculator.addBusinessDays(receivedDate, minDays),
                 calculator.addBusinessDays(receivedDate, medianDays), // 추가
                 calculator.addBusinessDays(receivedDate, maxDays),
+                calculator.addBusinessDays(receivedDate, legalBusinessDays),
+                calculator.addBusinessDays(receivedDate, extendedMedianDays),
+                calculator.addBusinessDays(receivedDate, extendedMaxDays),
+                stats.getExtendedRate(),
                 stats.getNSamples(),
                 stats.getOnTimeRate(),
                 stats.getRecentSlower(),
