@@ -1,0 +1,2 @@
+# 분석 노트북은 분석 기록이라 GitHub 언어 통계에서 뺀다
+*.ipynb linguist-documentation
