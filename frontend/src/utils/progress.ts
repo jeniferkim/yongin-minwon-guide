@@ -10,14 +10,23 @@ import type { GuidanceResponse } from '../types/guidance'
 // - late: 기다릴 날짜가 모두 지남 → 이미 처리됐을 수 있으니 결과를 확인한다 (개별 민원의 결과는 알 수 없다)
 export type Progress = 'onTrack' | 'likelyExtended' | 'waiting' | 'late'
 
-// 연장된 건의 통계가 있는지 (없으면 API가 null을 보낸다)
+// 연장 비율이 이보다 낮으면 연장된 건이 몇 건 안 돼서 그 날짜를 믿을 수 없다.
+// 예: 학교 교육비는 연장이 2.2%뿐이라, 연장된 건의 날짜가 법정 기한보다 빠르게 나왔다. 10건 중 1건 미만이면 연장 안내를 하지 않는다.
+const MIN_EXTENDED_RATE = 10
+
+// 연장 안내를 할 수 있는지: 연장 통계가 있고(API가 null을 보내지 않음), 연장이 드물지 않을 때
 export function hasExtension(data: GuidanceResponse): boolean {
-  return data.expectedExtendedTo !== null && data.expectedExtendedMedian !== null
+  return (
+    data.expectedExtendedTo !== null &&
+    data.expectedExtendedMedian !== null &&
+    data.extendedRate !== null &&
+    data.extendedRate >= MIN_EXTENDED_RATE
+  )
 }
 
 // 비슷한 민원이 대부분 끝나는 마지막 날짜: 연장 정보가 있으면 연장된 건의 75%, 없으면 전체 75%
 export function lastExpectedDate(data: GuidanceResponse): string {
-  return data.expectedExtendedTo ?? data.expectedTo
+  return (hasExtension(data) ? data.expectedExtendedTo : null) ?? data.expectedTo
 }
 
 // "YYYY-MM-DD" 형식은 글자 순서와 날짜 순서가 같아서 그대로 비교해도 된다.

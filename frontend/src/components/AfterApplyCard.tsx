@@ -33,10 +33,9 @@ export default function AfterApplyCard({ data, content, today }: Props) {
           <>
             <p className="status-title">{formatDate(checkDate)}까지는 확인하지 않아도 돼요</p>
             <p className="status-reason">
-              {progress === 'onTrack' && '법정 처리기간이 이날 끝나요. 그 전에 결정되면 연락이 와요.'}
-              {progress === 'likelyExtended' &&
-                '법정 기간이 지나서 처리 기간이 연장됐을 가능성이 높아요. 연장된 건도 대부분 이날까지 끝났어요.'}
-              {progress === 'waiting' && '비슷한 민원은 대부분 이날까지 끝났어요.'}
+              {progress === 'onTrack' && '이날이 법정 처리기한이에요. 그 전에 연장하면 기관이 사유와 새 날짜를 알려야 해요.'}
+              {progress === 'likelyExtended' && '법정 기한이 지나 연장됐을 가능성이 높아요. 연장된 건도 4건 중 3건은 이날까지 끝났어요.'}
+              {progress === 'waiting' && '비슷한 신청 4건 중 3건이 이날까지 끝났어요.'}
             </p>
             <div className="reminder">
               <button type="button" onClick={() => downloadIcs(reminder(checkDate))}>
@@ -51,13 +50,13 @@ export default function AfterApplyCard({ data, content, today }: Props) {
         ) : (
           <>
             <p className="status-title">오늘 한 번 확인해 보세요</p>
+            <p className="status-reason">
+              비슷한 신청이 대부분 끝나는 날({formatDate(lastExpectedDate(data))})이 지났어요. 이미 결과가 나왔을 수 있어요.
+            </p>
             <p className="status-reason">{content.checkResult}.</p>
             <p className="status-reason">아직 처리되지 않았다면 {data.contact}에 진행 상황을 물어보세요.</p>
             {/* 이 화면은 비슷한 민원의 통계만 알고, 내 민원이 끝났는지는 모른다. "늦어지고 있다"고 단정하지 않는다. */}
-            <p className="status-exception">
-              비슷한 민원은 대부분 {formatDate(lastExpectedDate(data))}까지 끝났어요. 이 화면은 내 민원의 실제 처리 결과는
-              알 수 없어요.
-            </p>
+            <p className="status-exception">이 화면은 내 민원의 실제 처리 결과는 알 수 없어요.</p>
           </>
         )}
         {progress === 'likelyExtended' && (

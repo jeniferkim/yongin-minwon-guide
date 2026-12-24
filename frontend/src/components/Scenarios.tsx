@@ -1,3 +1,4 @@
+import { hasExtension } from '../utils/progress'
 import type { ServiceContent } from '../content/services'
 import { outOfTen } from '../content/services'
 import type { GuidanceResponse } from '../types/guidance'
@@ -13,7 +14,7 @@ type Props = {
 // 늦게 끝난 건은 모두 처리 기간이 연장된 건이었다 (12/6 확인).
 // 연장 정보가 없는 민원은 두 경우로 나눌 수 없으므로 아무것도 보여 주지 않는다 (7일차(5)).
 export default function Scenarios({ data, content, extendedOnly = false }: Props) {
-  if (data.extendedRate === null || data.expectedExtendedMedian === null || data.expectedExtendedTo === null) {
+  if (!hasExtension(data) || data.extendedRate === null || data.expectedExtendedMedian === null || data.expectedExtendedTo === null) {
     return null
   }
   const extendedCount = outOfTen(data.extendedRate)
