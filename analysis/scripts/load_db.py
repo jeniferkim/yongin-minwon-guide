@@ -6,6 +6,7 @@
 다시 실행해도 같은 결과가 되도록, 넣기 전에 두 테이블을 비운다.
 """
 
+import csv
 from pathlib import Path
 
 import pandas as pd
@@ -14,10 +15,10 @@ import psycopg
 ROOT = Path(__file__).resolve().parents[2]
 PROCESSED = ROOT / "data" / "processed"
 
-SERVICES = [
-    "사회보장급여 신청(변경)서-기초생활보장",
-    "도로점용허가(일반)-특별시도·지방도·시 도·군도",
-]
+# 넣을 민원: 조사 표(db/guide_survey.csv)에 있는 민원 중 "기다리는 민원이 아님"(is_waiting = N)을 뺀 것 (7일차(4))
+# 처음에는 2종을 여기에 직접 적었다. 범위를 넓히면서 조사 표를 원본으로 삼았다.
+with (ROOT / "db" / "guide_survey.csv").open(encoding="utf-8") as f:
+    SERVICES = [r["service_name"] for r in csv.DictReader(f) if r["is_waiting"] != "N"]
 # minwon 테이블의 열 (id는 DB가 자동으로 붙이므로 빼고)
 COLUMNS = [
     "service_name", "received_date", "processed_date", "due_date",
@@ -75,7 +76,7 @@ def main() -> None:
                 [(d,) for d in holidays],
             )
 
-            # 확인: 2·3일차 숫자(3,693 / 662)와 같은지
+            # 확인: 기존 2종은 2·3일차 숫자(3,693 / 662)와 같은지
             cur.execute(
                 "select service_name, count(*) from minwon "
                 "group by service_name order by 2 desc"
