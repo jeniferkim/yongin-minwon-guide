@@ -3,11 +3,14 @@ package com.yongin.minwon.service;
 import com.yongin.minwon.domain.ServiceGuide;
 import com.yongin.minwon.domain.ServiceStats;
 import com.yongin.minwon.dto.GuidanceResponse;
+import com.yongin.minwon.dto.ServiceSummary;
 import com.yongin.minwon.repository.ServiceGuideRepository;
 import com.yongin.minwon.repository.ServiceStatsRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.RoundingMode;
+import java.util.Comparator;
+import java.util.List;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -42,6 +45,14 @@ public class GuidanceService {
         }
 
         return Optional.of(toResponse(guide.get(), stats.get(), receivedDate));
+    }
+
+    // 안내할 수 있는 민원 목록 (service_guide에 있는 민원). 화면 이름 가나다순.
+    public List<ServiceSummary> list() {
+        return guideRepository.findAll().stream()
+                .map(g -> new ServiceSummary(g.getCode(), g.getDisplayName()))
+                .sorted(Comparator.comparing(ServiceSummary::displayName))
+                .toList();
     }
 
     private GuidanceResponse toResponse(ServiceGuide guide, ServiceStats stats, LocalDate receivedDate) {

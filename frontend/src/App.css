@@ -101,3 +101,13 @@ button:disabled { opacity: 0.6; cursor: default; }
 .fold dd { margin: 0; }
 
 .card .source { margin-top: 16px; font-size: 0.8rem; color: #6e7781; }
+
+/* 민원 검색 (ServicePicker) */
+.form .field { display: grid; gap: 6px; font-weight: 600; }
+.picker { position: relative; display: grid; gap: 6px; font-weight: 400; }
+.picker input::placeholder { color: #24292f; }
+.picker-selected { margin: 0; font-size: 0.85rem; color: #57606a; }
+.picker-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 280px; overflow-y: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
+.picker-list button { display: block; width: 100%; text-align: left; padding: 10px 12px; background: none; color: #24292f; border-radius: 6px; }
+.picker-list button:hover, .picker-list [aria-selected='true'] button { background: #f0f4ff; }
+.picker-empty { padding: 10px 12px; color: #57606a; font-size: 0.9rem; }

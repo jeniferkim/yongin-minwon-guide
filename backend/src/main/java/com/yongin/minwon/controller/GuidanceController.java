@@ -1,6 +1,7 @@
 package com.yongin.minwon.controller;
 
 import com.yongin.minwon.dto.GuidanceResponse;
+import com.yongin.minwon.dto.ServiceSummary;
 import com.yongin.minwon.service.GuidanceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -25,6 +27,12 @@ public class GuidanceController {
 
     public GuidanceController(GuidanceService guidanceService) {
         this.guidanceService = guidanceService;
+    }
+
+    // GET /api/services → 안내할 수 있는 민원 목록 (화면의 검색 목록)
+    @GetMapping("/services")
+    public List<ServiceSummary> services() {
+        return guidanceService.list();
     }
 
     // GET /api/guidance?service=basic-living&receivedDate=2026-11-02

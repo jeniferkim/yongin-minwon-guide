@@ -1,6 +1,7 @@
 package com.yongin.minwon.controller;
 
 import com.yongin.minwon.dto.GuidanceResponse;
+import com.yongin.minwon.dto.ServiceSummary;
 import com.yongin.minwon.service.GuidanceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -86,5 +88,18 @@ class GuidanceControllerTest {
                         .param("service", "basic-living")
                         .param("receivedDate", "2026/11/02"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 민원_목록은_코드와_화면_이름을_돌려준다() throws Exception {
+        when(guidanceService.list()).thenReturn(List.of(
+                new ServiceSummary("basic-pension", "기초연금 신청"),
+                new ServiceSummary("basic-living", "기초생활보장 신청")));
+
+        mockMvc.perform(get("/api/services"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].code").value("basic-pension"))
+                .andExpect(jsonPath("$[0].displayName").value("기초연금 신청"));
     }
 }

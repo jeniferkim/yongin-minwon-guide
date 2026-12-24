@@ -23,6 +23,9 @@ export type GuidanceResponse = {
   contact: string
 }
 
+// 민원 목록의 한 줄 (GET /api/services)
+export type ServiceSummary = { code: string; displayName: string }
+
 // 신청 전 / 이미 신청함
 export type Mode = 'before' | 'after'
 

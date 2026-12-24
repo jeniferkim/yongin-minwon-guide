@@ -75,3 +75,32 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
       '2026년 5월부터 단순히 일이 많다는 이유로는 처리 기간을 늘릴 수 없게 바뀌어서, 지금은 이보다 빨리 끝날 수도 있어요.',
   },
 }
+
+// 문구를 따로 쓰지 않은 민원의 기본 문구 (7일차(7)에 늘어난 9종).
+// 법령이나 공식 안내로 확인하지 않은 내용은 넣지 않는다: 기다리는 동안 할 일, 결과가 나온 뒤 할 일은 비워 둔다.
+function defaultContent(d: GuidanceResponse): ServiceContent {
+  return {
+    headlineFocus: 'p75', // 늦어도 언제: 일정을 잡을 때 더 안전한 날짜
+    outcome: '결과가',
+    afterTitle: '결과가 나오면',
+    // 연장 비율은 연장 정보가 있는 민원에만 보이므로, 그때만 쓰이는 문장이다
+    extendReason: '조사나 확인에 시간이 걸리면 처리 기간이 연장될 수 있어요',
+    apply: {
+      label: '정부24에서 찾아보기',
+      url: 'https://www.gov.kr',
+      note: `${d.contact}에 직접 신청할 수도 있어요.`,
+    },
+    waitingTips: () => [],
+    extendedAdvice: {
+      title: `${d.contact}에 연장 여부를 물어보세요`,
+      detail: '처리 기간을 연장하면 기관은 그 사유와 새 처리 예정일을 알려야 해요.', // 민원처리법 시행령 제21조
+    },
+    checkResult: `정부24 신청 내역이나 ${d.contact}에서 처리 결과를 확인하세요`,
+    afterDecision: [],
+  }
+}
+
+// 민원별 문구: 따로 쓴 문구가 있으면 그것을, 없으면 기본 문구를 쓴다
+export function getContent(d: GuidanceResponse): ServiceContent {
+  return SERVICE_CONTENT[d.code] ?? defaultContent(d)
+}

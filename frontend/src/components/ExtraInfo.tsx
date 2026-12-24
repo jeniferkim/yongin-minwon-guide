@@ -9,14 +9,16 @@ export default function ExtraInfo({ data, content }: Props) {
   return (
     <>
       <div className="folds">
-        <details className="fold">
-          <summary>{content.afterTitle} 할 일</summary>
-          <ol className="steps">
-            {content.afterDecision.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </details>
+        {content.afterDecision.length > 0 && (
+          <details className="fold">
+            <summary>{content.afterTitle} 할 일</summary>
+            <ol className="steps">
+              {content.afterDecision.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </details>
+        )}
 
         <details className="fold">
           <summary>처리 과정 · 법정 기간 · 문의</summary>
