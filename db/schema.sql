@@ -48,5 +48,7 @@ create table service_guide(
     --   힌트 2: 값은 'Y' 또는 'N' 두 가지. 타입은 다른 열처럼 text로 두고, 비어 있으면 안 되니 not null.
     --   힌트 3 (선택): 'Y'/'N' 말고 다른 값이 못 들어오게 하려면 check (extension_ok in ('Y', 'N'))를 붙인다.
     --   source_url, checked_date는 제보 기능을 만들 때 추가한다 (지금은 넣지 않는다).
-    extension_ok text check(extension_ok in ('Y', 'N')) not null
+    extension_ok text check(extension_ok in ('Y', 'N')) not null,
+    -- 기다리는 사람이 궁금한 것 (7일차(8)): 돈이 언제 / 일정 맞추기 / 끝났는지 확인 / 다른 도움으로 연결
+    wait_type text not null check (wait_type in ('payment', 'schedule', 'completion', 'support'))
 );

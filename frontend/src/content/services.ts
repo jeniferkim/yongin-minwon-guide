@@ -1,4 +1,5 @@
-import type { GuidanceResponse } from '../types/guidance'
+import type { GuidanceResponse, WaitType } from '../types/guidance'
+import { formatShortDate } from '../utils/date'
 
 // 한 줄 제목 + (펼치면 보이는) 설명
 export type Note = { title: string; detail?: string }
@@ -76,31 +77,77 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
   },
 }
 
-// 문구를 따로 쓰지 않은 민원의 기본 문구 (7일차(7)에 늘어난 9종).
-// 법령이나 공식 안내로 확인하지 않은 내용은 넣지 않는다: 기다리는 동안 할 일, 결과가 나온 뒤 할 일은 비워 둔다.
-function defaultContent(d: GuidanceResponse): ServiceContent {
-  return {
-    headlineFocus: 'p75', // 늦어도 언제: 일정을 잡을 때 더 안전한 날짜
-    outcome: '결과가',
-    afterTitle: '결과가 나오면',
-    // 연장 비율은 연장 정보가 있는 민원에만 보이므로, 그때만 쓰이는 문장이다
-    extendReason: '조사나 확인에 시간이 걸리면 처리 기간이 연장될 수 있어요',
-    apply: {
-      label: '정부24에서 찾아보기',
-      url: 'https://www.gov.kr',
-      note: `${d.contact}에 직접 신청할 수도 있어요.`,
-    },
+// 유형별 문구 틀 (7일차(8)). 기다리는 사람이 무엇을 궁금해하는지에 따라 강조할 날짜와 말투가 달라진다.
+// 원칙: 틀에는 데이터에서 나온 문장과, 모든 민원에 공통인 법령 문장(시행령 제21조)만 넣는다.
+// 민원마다 다른 제도 안내(급여 계산 시점, 긴급지원 등)는 확인한 민원에만 SERVICE_CONTENT로 따로 쓴다.
+const applyGov24 = (d: GuidanceResponse) => ({
+  label: '정부24에서 찾아보기',
+  url: 'https://www.gov.kr',
+  note: `${d.contact}에 직접 신청할 수도 있어요.`,
+})
+const extendedAdvice = (d: GuidanceResponse): Note => ({
+  title: `${d.contact}에 연장 여부를 물어보세요`,
+  detail: '처리 기간을 연장하면 기관은 그 사유와 새 처리 예정일을 알려야 해요.', // 민원처리법 시행령 제21조
+})
+
+const TYPE_CONTENT: Record<WaitType, (d: GuidanceResponse) => ServiceContent> = {
+  // 돈이 언제 들어오나: "보통 언제"가 가장 궁금하다
+  payment: (d) => ({
+    headlineFocus: 'median',
+    outcome: '결정이',
+    afterTitle: '결정이 나면',
+    extendReason: '소득·재산 조사에 시간이 걸리면 처리 기간이 연장될 수 있어요',
+    apply: { label: '복지로에서 찾아보기', url: 'https://www.bokjiro.go.kr', note: `${d.contact}에서도 신청할 수 있어요.` },
     waitingTips: () => [],
-    extendedAdvice: {
-      title: `${d.contact}에 연장 여부를 물어보세요`,
-      detail: '처리 기간을 연장하면 기관은 그 사유와 새 처리 예정일을 알려야 해요.', // 민원처리법 시행령 제21조
-    },
+    extendedAdvice: extendedAdvice(d),
+    checkResult: `복지로 신청 내역이나 ${d.contact}에서 결정 결과를 확인하세요`,
+    afterDecision: [],
+  }),
+  // 일정을 맞춰야 함: 일정을 잡을 때 안전한 "늦어도 언제"를 강조한다
+  schedule: (d) => ({
+    headlineFocus: 'p75',
+    outcome: '허가가',
+    afterTitle: '허가가 나면',
+    extendReason: '관계 기관 협의나 현장 확인이 필요하면 처리 기간이 연장될 수 있어요',
+    apply: applyGov24(d),
+    waitingTips: (x) => [
+      {
+        title: `일정은 "늦어도" 날짜(${formatShortDate(x.expectedTo)})를 기준으로 잡으세요`,
+        detail: '비슷한 민원 4건 중 3건이 이 날까지 끝났어요.',
+      },
+    ],
+    extendedAdvice: extendedAdvice(d),
+    checkResult: `정부24 신청 내역이나 ${d.contact}에서 허가 결과를 확인하세요`,
+    afterDecision: [],
+  }),
+  // 끝났는지만 확인하면 됨: 확인할 날짜 하나면 충분하다
+  completion: (d) => ({
+    headlineFocus: 'p75',
+    outcome: '처리가',
+    afterTitle: '처리되면',
+    extendReason: '서류 보완이 필요하면 처리 기간이 연장될 수 있어요',
+    apply: applyGov24(d),
+    waitingTips: () => [],
+    extendedAdvice: extendedAdvice(d),
     checkResult: `정부24 신청 내역이나 ${d.contact}에서 처리 결과를 확인하세요`,
     afterDecision: [],
-  }
+  }),
+  // 다른 도움으로 이어 줘야 함: 신청하는 사람은 보호자다.
+  // 함께 받을 수 있는 지원은 공식 안내로 확인한 뒤 SERVICE_CONTENT에 넣는다 (아직 확인하지 않음).
+  support: (d) => ({
+    headlineFocus: 'median',
+    outcome: '결정이',
+    afterTitle: '결정이 나면',
+    extendReason: '소득·재산 조사에 시간이 걸리면 처리 기간이 연장될 수 있어요',
+    apply: { label: '복지로에서 찾아보기', url: 'https://www.bokjiro.go.kr', note: `${d.contact}에서도 신청할 수 있어요.` },
+    waitingTips: () => [],
+    extendedAdvice: extendedAdvice(d),
+    checkResult: `복지로 신청 내역이나 ${d.contact}에서 결정 결과를 확인하세요`,
+    afterDecision: [],
+  }),
 }
 
-// 민원별 문구: 따로 쓴 문구가 있으면 그것을, 없으면 기본 문구를 쓴다
+// 민원별 문구: 확인해서 따로 쓴 문구가 있으면 그것을, 없으면 유형별 틀을 쓴다
 export function getContent(d: GuidanceResponse): ServiceContent {
-  return SERVICE_CONTENT[d.code] ?? defaultContent(d)
+  return SERVICE_CONTENT[d.code] ?? TYPE_CONTENT[d.waitType](d)
 }

@@ -43,7 +43,7 @@ class GuidanceControllerTest {
                 LocalDate.of(2027, 2, 17), LocalDate.of(2027, 2, 25),        // expectedExtendedMedian, expectedExtendedTo
                 new BigDecimal("71.8"),                                      // extendedRate
                 1142, new BigDecimal("100.0"), false, LocalDate.of(2026, 8, 20),
-                30, "접수 → 처리", "행정복지센터");
+                30, "접수 → 처리", "행정복지센터", "payment");
         when(guidanceService.find(eq("basic-living"), any())).thenReturn(Optional.of(response));
 
         mockMvc.perform(get("/api/guidance").param("service", "basic-living"))
@@ -53,7 +53,8 @@ class GuidanceControllerTest {
                 .andExpect(jsonPath("$.expectedFrom").value("2027-01-13"))
                 .andExpect(jsonPath("$.expectedMedian").value("2027-01-27"))
                 .andExpect(jsonPath("$.legalDue").value("2027-01-15"))
-                .andExpect(jsonPath("$.extendedRate").value(71.8));
+                .andExpect(jsonPath("$.extendedRate").value(71.8))
+                .andExpect(jsonPath("$.waitType").value("payment"));
     }
 
     @Test

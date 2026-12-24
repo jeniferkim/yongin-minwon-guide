@@ -16,6 +16,7 @@ public class ServiceGuide {
     private String processSteps;
     private Integer legalDays;
     private String contact;
+    private String waitType;     // 7일차(8)
 
     protected ServiceGuide() {}  // JPA가 객체를 만들 때 필요한 빈 생성자
 
@@ -25,4 +26,5 @@ public class ServiceGuide {
     public String getProcessSteps() { return processSteps; }
     public Integer getLegalDays() { return legalDays; }
     public String getContact() { return contact; }
+    public String getWaitType() { return waitType; }
 }

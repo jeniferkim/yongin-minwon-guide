@@ -97,7 +97,8 @@ public class GuidanceService {
                 stats.getAsOfDate(),
                 guide.getLegalDays(),
                 guide.getProcessSteps(),
-                guide.getContact()
+                guide.getContact(),
+                guide.getWaitType()
         );
     }
 }

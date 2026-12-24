@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "db" / "guide_survey.csv"
 OUT = ROOT / "db" / "guide.sql"
-REQUIRED = ["code", "display_name", "process_steps", "legal_days", "contact"]
+REQUIRED = ["code", "display_name", "process_steps", "legal_days", "contact", "wait_type"]
 
 
 def q(text: str) -> str:
@@ -38,9 +38,9 @@ def main() -> None:
             picked.append(r)
 
     values = ",\n".join(
-        "    ({}, {}, {}, {}, {}, {}, {})".format(
+        "    ({}, {}, {}, {}, {}, {}, {}, {})".format(
             q(r["code"]), q(r["service_name"]), q(r["display_name"]), q(r["process_steps"]),
-            int(r["legal_days"]), q(r["contact"]), q(r["extension_ok"]),
+            int(r["legal_days"]), q(r["contact"]), q(r["extension_ok"]), q(r["wait_type"]),
         )
         for r in picked
     )
@@ -51,7 +51,7 @@ def main() -> None:
 
 truncate service_guide;
 
-insert into service_guide (code, service_name, display_name, process_steps, legal_days, contact, extension_ok)
+insert into service_guide (code, service_name, display_name, process_steps, legal_days, contact, extension_ok, wait_type)
 values
 {values};
 """

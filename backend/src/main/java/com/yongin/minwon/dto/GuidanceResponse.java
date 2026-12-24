@@ -34,5 +34,9 @@ public record GuidanceResponse(
         // 안내 문구
         int legalDays,
         String processSteps,
-        String contact
+        String contact,
+
+        // 기다리는 사람이 궁금한 것 (7일차(8)): payment / schedule / completion / support
+        // 화면은 이 값으로 문구의 틀을 고르고, 민원별로 확인된 문구가 있으면 그것으로 덮어쓴다
+        String waitType
 ) {}

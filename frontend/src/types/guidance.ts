@@ -21,7 +21,11 @@ export type GuidanceResponse = {
   legalDays: number
   processSteps: string
   contact: string
+  waitType: WaitType
 }
+
+// 기다리는 사람이 궁금한 것 (7일차(8)): 돈이 언제 / 일정 맞추기 / 끝났는지 확인 / 다른 도움으로 연결
+export type WaitType = 'payment' | 'schedule' | 'completion' | 'support'
 
 // 민원 목록의 한 줄 (GET /api/services)
 export type ServiceSummary = { code: string; displayName: string }
