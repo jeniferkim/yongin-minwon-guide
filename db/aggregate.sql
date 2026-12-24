@@ -1,4 +1,5 @@
 /* service_stats 채우기
+aggregate.sql이 자동으로 계산하는 테이블
    - "최근 3개월"이 정확히 어느 기간인지 정하기
    - "최근이 평소보다 느리다"의 기준 정하기
    - 결과가 3일차·12/3 숫자와 맞는지 확인
@@ -37,19 +38,35 @@ group by m.service_name
         percentile_cont(0.75) within group (order by m.bd_to_process) as bd_p75,
         round(100.0 * count(*) filter (where m.processed_date <= m.due_date) / count(*), 1) as on_time_rate,
         -- 연장된 건: 처리예정일까지 근무일 수가 법정 기본값(접수일 포함이라 legal_days - 1)보다 큼
-        percentile_cont(0.50) within group (order by m.bd_to_process)
-            filter (where m.bd_allowed > g.legal_days - 1) as bd_median_extended,
-        percentile_cont(0.75) within group (order by m.bd_to_process)
-            filter (where m.bd_allowed > g.legal_days - 1) as bd_p75_extended,
-        round(100.0 * count(*) filter (where m.bd_allowed > g.legal_days - 1) / count(*), 1) as extended_rate
-    -- TODO 3: 기한 내 비율 (%) — 4일차의 count(*) filter (where ...) 패턴
+        -- TODO C (7일차(5)): 아래 연장 계산 3개를 각각 case when g.extension_ok = 'Y' then (원래 식) end 로 감싼다.
+        --   이유: extension_ok가 'Y'가 아니면 NULL("모른다")이 들어가야 한다. 감싸지 않으면 0%가 나와서 "연장 없음"처럼 보인다.
+        --   힌트: else를 쓰지 않으면 조건이 거짓일 때 자동으로 NULL이 들어간다.
+        --   주의: 열 이름(as bd_median_extended 등)은 end 뒤로 옮긴다 → case when ... then ... end as bd_median_extended
+        case when g.extension_ok = 'Y'
+             then percentile_cont(0.50) within group (order by m.bd_to_process)
+                      filter (where m.bd_allowed > g.legal_days - 1)
+        end as bd_median_extended,
+        case when g.extension_ok = 'Y'
+             then percentile_cont(0.75) within group (order by m.bd_to_process)
+                      filter (where m.bd_allowed > g.legal_days - 1)
+        end as bd_p75_extended,
+        case when g.extension_ok = 'Y'
+            then round(100.0 * count(*) filter (where m.bd_allowed > g.legal_days - 1) / count(*), 1)
+        end as extended_rate
     from minwon m
-             join service_guide g on g.service_name = m.service_name
+             -- TODO D (7일차(4)·(5)): join을 left join으로 바꾼다.
+             --   이유: join은 service_guide에 있는 민원(직접 확인한 22종)만 남긴다. 44종 모두 소요 기간을 계산하려면
+             --         service_guide에 없는 민원도 남겨야 한다. left join이면 g.legal_days, g.extension_ok가 NULL로 채워진다.
+             left join service_guide g on g.service_name = m.service_name
              cross join params p
     where m.received_date >= p.recent_start
     -- TODO 4: where 조건 (최근 3개월)
         and m.received_date < p.cutoff
-    group by m.service_name
+    group by m.service_name, g.extension_ok
+    -- TODO E: group by에 g.extension_ok를 추가한다.
+    --   이유: TODO C의 case when은 집계 함수 바깥에서 g.extension_ok를 쓴다. PostgreSQL은 묶은 뒤 민원당 값이 하나인지
+    --         확신할 수 없어서 오류를 낸다 ("must appear in the GROUP BY clause"). 민원 하나에 extension_ok는 하나뿐이라 결과는 같다.
+
     )
 select r.service_name,
        '전체',

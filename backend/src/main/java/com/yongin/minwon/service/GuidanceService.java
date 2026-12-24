@@ -49,8 +49,20 @@ public class GuidanceService {
         int minDays = stats.getBdP25().setScale(0, RoundingMode.FLOOR).intValue();
         int medianDays = stats.getBdMedian().setScale(0, RoundingMode.CEILING).intValue();   // 추가
         int maxDays = stats.getBdP75().setScale(0, RoundingMode.CEILING).intValue();
-        int extendedMedianDays = stats.getBdMedianExtended().setScale(0, RoundingMode.CEILING).intValue();
-        int extendedMaxDays = stats.getBdP75Extended().setScale(0, RoundingMode.CEILING).intValue();
+        // TODO F (7일차(5)): extension_ok = 'N'인 민원(도로점용 등)은 아래 두 값이 null이다. 지금은 null에 .setScale()을 불러서
+        //   NullPointerException → 500 오류가 난다 (확인: curl "http://localhost:8080/api/guidance?service=road-occupancy").
+        //   할 일: 연장 값이 null이면 연장 날짜 두 개(expectedExtendedMedian, expectedExtendedTo)도 null로 넘긴다.
+        //   힌트 1: int는 null을 담을 수 없다. LocalDate 변수 두 개를 먼저 null로 만들고, if (stats.getBdMedianExtended() != null) 안에서 계산한다.
+        //   힌트 2: 아래 new GuidanceResponse(...)에서 calculator.addBusinessDays(receivedDate, extendedMedianDays) 자리를 그 변수로 바꾼다.
+        //   extendedRate는 BigDecimal이라 null을 그대로 넘겨도 된다 (고칠 필요 없음).
+        LocalDate expectedExtendedMedian = null;
+        LocalDate expectedExtendedTo = null;
+        if (stats.getBdMedianExtended() != null) {
+            int extendedMedianDays = stats.getBdMedianExtended().setScale(0, RoundingMode.CEILING).intValue();
+            int extendedMaxDays = stats.getBdP75Extended().setScale(0, RoundingMode.CEILING).intValue();
+            expectedExtendedMedian = calculator.addBusinessDays(receivedDate, extendedMedianDays);
+            expectedExtendedTo = calculator.addBusinessDays(receivedDate, extendedMaxDays);
+        }
         // 법정 처리기간은 접수일을 포함해 센다 (30일 → 접수 다음 날부터 29근무일)
         int legalBusinessDays = guide.getLegalDays() - 1;
 
@@ -65,8 +77,8 @@ public class GuidanceService {
                 calculator.addBusinessDays(receivedDate, medianDays), // 추가
                 calculator.addBusinessDays(receivedDate, maxDays),
                 calculator.addBusinessDays(receivedDate, legalBusinessDays),
-                calculator.addBusinessDays(receivedDate, extendedMedianDays),
-                calculator.addBusinessDays(receivedDate, extendedMaxDays),
+                expectedExtendedMedian,
+                expectedExtendedTo,
                 stats.getExtendedRate(),
                 stats.getNSamples(),
                 stats.getOnTimeRate(),

@@ -26,9 +26,12 @@ create table service_stats (
     recent_slower boolean not null,
     as_of_date date not null,
     -- 처리 기간이 연장된 건만 따로 (연장 = 처리예정일까지 근무일 수 > 법정 처리기간 - 1)
-    bd_median_extended numeric(5, 1) not null,
-    bd_p75_extended numeric(5, 1) not null,
-    extended_rate numeric(5, 1) not null,   -- 연장된 건의 비율 (%)
+    -- TODO A (7일차(5)): 아래 연장 관련 열 3개에서 not null을 지운다.
+    --   이유: extension_ok = 'Y'가 아닌 민원은 연장 비율을 "모른다"(NULL)로 넣기로 했다. 0은 "세어 봤더니 0건"이라 뜻이 다르다.
+    --   힌트: not null만 지우면 된다. 타입(numeric(5, 1))은 그대로 둔다.
+    bd_median_extended numeric(5, 1),
+    bd_p75_extended numeric(5, 1),
+    extended_rate numeric(5, 1),   -- 연장된 건의 비율 (%)
     primary key (service_name, department)
 );
 
@@ -39,5 +42,11 @@ create table service_guide(
     process_steps text not null,
     legal_days integer not null,
     contact text not null,
-    code text not null unique -- 주소에 쓰는 바뀌지 않는 코드 (basic-living 등)
+    code text not null unique, -- 주소에 쓰는 바뀌지 않는 코드 (basic-living 등)
+    -- TODO B (7일차(5)): extension_ok 열을 추가한다. 연장 비율을 보여 줘도 되는 민원인지(사람이 판단한 값).
+    --   힌트 1: 위 줄 끝에 쉼표(,)를 붙여야 열을 하나 더 쓸 수 있다.
+    --   힌트 2: 값은 'Y' 또는 'N' 두 가지. 타입은 다른 열처럼 text로 두고, 비어 있으면 안 되니 not null.
+    --   힌트 3 (선택): 'Y'/'N' 말고 다른 값이 못 들어오게 하려면 check (extension_ok in ('Y', 'N'))를 붙인다.
+    --   source_url, checked_date는 제보 기능을 만들 때 추가한다 (지금은 넣지 않는다).
+    extension_ok text check(extension_ok in ('Y', 'N')) not null
 );
