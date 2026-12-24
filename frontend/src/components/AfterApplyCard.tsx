@@ -1,7 +1,8 @@
 import type { ServiceContent } from '../content/services'
 import type { GuidanceResponse } from '../types/guidance'
 import { formatDate } from '../utils/date'
-import { getProgress } from '../utils/progress'
+import { downloadIcs, googleCalendarUrl, type CheckReminder } from '../utils/calendar'
+import { getProgress, lastExpectedDate, nextCheckDate } from '../utils/progress'
 import ExtraInfo from './ExtraInfo'
 import Scenarios from './Scenarios'
 import Timeline from './Timeline'
@@ -12,6 +13,13 @@ type Props = { data: GuidanceResponse; content: ServiceContent; today: string }
 // 이미 신청한 사람: 지금 어떤 상태인지, 그래서 무엇을 하면 되는지를 가장 먼저
 export default function AfterApplyCard({ data, content, today }: Props) {
   const progress = getProgress(data, today)
+  const checkDate = nextCheckDate(data, progress)
+  // 알림을 받은 날 이 웹을 다시 열지 않아도 되도록, 어디서 확인하고 누구에게 물을지까지 일정 메모에 넣는다
+  const reminder = (date: string): CheckReminder => ({
+    title: `${data.displayName} 결과 확인하기`,
+    date,
+    description: `${content.checkResult}.\n아직 처리되지 않았다면 ${data.contact}에 진행 상황을 물어보세요.\n그 전에 서류 보완 연락이 오면 바로 답하세요.`,
+  })
 
   return (
     <section className="card">
@@ -19,39 +27,42 @@ export default function AfterApplyCard({ data, content, today }: Props) {
         {data.displayName} · {formatDate(data.receivedDate)} 접수
       </p>
 
+      {/* 7일차(6): 첫 문장은 통계가 아니라 행동 한 줄. 통계는 그 행동의 근거로 아래에 작게 둔다. */}
       <div className={`status status-${progress}`}>
-        {progress === 'onTrack' && (
+        {checkDate !== null ? (
           <>
-            <p className="status-title">아직 법정 처리기간 안이에요</p>
-            <p>{formatDate(data.legalDue)}이 지나면 처리 기간이 연장된 거예요.</p>
-          </>
-        )}
-        {progress === 'likelyExtended' && (
-          <>
-            <p className="status-title">처리 기간이 연장됐을 가능성이 높아요</p>
-            <p>
-              연장된 건은 보통 <strong>{formatDate(data.expectedExtendedMedian)}</strong>쯤 끝났어요.
+            <p className="status-title">{formatDate(checkDate)}까지는 확인하지 않아도 돼요</p>
+            <p className="status-reason">
+              {progress === 'onTrack' && '법정 처리기간이 이날 끝나요. 그 전에 결정되면 연락이 와요.'}
+              {progress === 'likelyExtended' &&
+                '법정 기간이 지나서 처리 기간이 연장됐을 가능성이 높아요. 연장된 건도 대부분 이날까지 끝났어요.'}
+              {progress === 'waiting' && '비슷한 민원은 대부분 이날까지 끝났어요.'}
             </p>
+            <div className="reminder">
+              <button type="button" onClick={() => downloadIcs(reminder(checkDate))}>
+                그날 알림 받기
+              </button>
+              <a href={googleCalendarUrl(reminder(checkDate))} target="_blank" rel="noreferrer">
+                구글 캘린더에 추가
+              </a>
+            </div>
+            <p className="status-exception">단, 그 전에 서류 보완 연락이 오면 바로 답하세요.</p>
           </>
-        )}
-        {/* 이 화면은 비슷한 민원의 통계만 알고, 내 민원이 끝났는지는 모른다.
-            연장된 건의 75% 날짜도 지났다면 "늦어지고 있다"고 단정하지 않고 결과부터 확인하게 한다. */}
-        {progress === 'late' && (
+        ) : (
           <>
-            <p className="status-title">이미 처리됐을 수 있어요</p>
-            <p>
-              비슷한 민원은 연장된 건도 대부분 {formatDate(data.expectedExtendedTo)}까지 끝났어요. 이 화면은 내 민원의
-              실제 처리 결과는 알 수 없어요.
+            <p className="status-title">오늘 한 번 확인해 보세요</p>
+            <p className="status-reason">{content.checkResult}.</p>
+            <p className="status-reason">아직 처리되지 않았다면 {data.contact}에 진행 상황을 물어보세요.</p>
+            {/* 이 화면은 비슷한 민원의 통계만 알고, 내 민원이 끝났는지는 모른다. "늦어지고 있다"고 단정하지 않는다. */}
+            <p className="status-exception">
+              비슷한 민원은 대부분 {formatDate(lastExpectedDate(data))}까지 끝났어요. 이 화면은 내 민원의 실제 처리 결과는
+              알 수 없어요.
             </p>
-            <details className="status-action">
-              <summary>지금 할 일: {content.checkResult}</summary>
-              <p>아직 처리되지 않았다면 {data.contact}에 진행 상황을 물어보세요.</p>
-            </details>
           </>
         )}
         {progress === 'likelyExtended' && (
           <details className="status-action">
-            <summary>지금 할 일: {content.extendedAdvice.title}</summary>
+            <summary>연장됐다면: {content.extendedAdvice.title}</summary>
             <p>{content.extendedAdvice.detail}</p>
           </details>
         )}
@@ -65,9 +76,9 @@ export default function AfterApplyCard({ data, content, today }: Props) {
             emphasis={content.headlineFocus}
             today={today}
             progress={progress}
-            basis={progress === 'onTrack' ? 'all' : 'extended'}
+            basis={progress === 'likelyExtended' ? 'extended' : 'all'}
           />
-          <Scenarios data={data} content={content} extendedOnly={progress !== 'onTrack'} />
+          <Scenarios data={data} content={content} extendedOnly={progress === 'likelyExtended'} />
           <Tips title="기다리는 동안" items={content.waitingTips(data)} />
         </>
       )}

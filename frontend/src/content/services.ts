@@ -61,7 +61,8 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
     waitingTips: (d) => [
       {
         title: `인력·장비 일정은 법정 기간(${d.legalDays}일)보다 넉넉하게 잡으세요`,
-        detail: `10건 중 ${outOfTen(d.extendedRate)}건은 처리 기간이 연장됐어요.`,
+        // 도로점용은 연장 여부를 데이터로 구분할 수 없어서 연장 비율 대신 전체 기간을 말한다 (7일차(5))
+        detail: `비슷한 민원은 대부분 접수 후 ${d.typicalMaxDays}근무일 안에 끝났어요.`,
       },
     ],
     extendedAdvice: {

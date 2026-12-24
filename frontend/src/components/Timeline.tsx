@@ -1,6 +1,6 @@
 import type { GuidanceResponse } from '../types/guidance'
 import { daysBetween, formatShortDate } from '../utils/date'
-import type { Progress } from '../utils/progress'
+import { hasExtension, type Progress } from '../utils/progress'
 
 type Props = {
   data: GuidanceResponse
@@ -13,9 +13,10 @@ type Props = {
 // 접수일 → 보통(중앙값) → 대부분 끝남(75%)을 막대 하나로 보여 준다.
 // basis가 'extended'면 연장된 건의 날짜로 그려서, 아래 상자·진행 상태와 같은 날짜를 쓴다.
 export default function Timeline({ data, emphasis, today, progress, basis = 'all' }: Props) {
-  const extended = basis === 'extended'
-  const median = extended ? data.expectedExtendedMedian : data.expectedMedian
-  const most = extended ? data.expectedExtendedTo : data.expectedTo
+  // 연장 정보가 없는 민원은 basis와 상관없이 전체 기준으로 그린다 (7일차(5))
+  const extended = basis === 'extended' && hasExtension(data)
+  const median = (extended ? data.expectedExtendedMedian : null) ?? data.expectedMedian
+  const most = (extended ? data.expectedExtendedTo : null) ?? data.expectedTo
   const showToday = today !== undefined && progress !== undefined && today > data.receivedDate
   // 오늘이 75% 날짜보다 늦으면 막대를 오늘까지 늘린다.
   const end = showToday && today > most ? today : most
